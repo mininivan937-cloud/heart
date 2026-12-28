@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Сердце из формул</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  html, body { margin:0; height:100%; background:#14081f; overflow:hidden; }
+  canvas { display:block; width:100%; height:100%; }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Сердце из математических формул"></canvas>
+<script>
+const tg = window.Telegram?.WebApp;
+tg?.ready(); tg?.expand();
+
+const formulas = [
+  "x = 16sin³t", "y = 13cos t − 5cos 2t", "(x²+y²−1)³ = x²y³",
+  "r = a(1 − sin φ)", "e^(iπ) + 1 = 0", "∫e^(−x²)dx = √π",
+  "a² + b² = c²", "∑ 1/n² = π²/6", "φ = (1+√5)/2", "i < 3u", "∞"
+];
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+let W, H, parts = [], start;
+const font = size => `italic bold ${size}px "Cambria Math", "Times New Roman", serif`;
+
+function build() {
+  const d = window.devicePixelRatio || 1;
+  W = innerWidth; H = innerHeight;
+  canvas.width = W * d; canvas.height = H * d;
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  const s = Math.min(W / 36, H / 33);
+  parts = [];
+
+  const edge = [];
+  for (let i = 0; i <= 600; i++) {
+    const t = i / 600 * Math.PI * 2;
+    edge.push([s * 16 * Math.sin(t) ** 3,
+      -s * (13*Math.cos(t) - 5*Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t) + 2.5)]);
+  }
+  // точка внутри сердца?
+  const inside = (x, y) => {
+    let r = false;
+    for (let i = 1; i < edge.length; i++) {
+      const [x1, y1] = edge[i-1], [x2, y2] = edge[i];
+      if ((y1 > y) !== (y2 > y) && x < x1 + (y - y1) / (y2 - y1) * (x2 - x1)) r = !r;
+    }
+    return r;
+  };
+  const add = (text, x, y, size, color) => parts.push({
+    text, x, y, size, color, delay: Math.random() * .8,
+    sx: (Math.random() - .5) * W * 1.5, sy: (Math.random() - .5) * H * 1.5
+  });
+
+  // объём: светлее у «выпуклостей», темнее к краям
+  const shade = (x, y) => {
+    const r = Math.hypot(x / (16 * s), (y - s) / (14 * s));
+    const spot = Math.hypot(x + 7 * s, y + 6 * s) / (20 * s);
+    const light = Math.max(28, Math.min(88, 92 - spot * 48 - r * r * 22));
+    return `hsl(344 95% ${light}%)`;
+  };
+  // подложка сердца
+  const marks = ["π", "∑", "∫", "∞", "φ", "√"];
+  // формулы поверх друг друга, но все углы строго внутри контура
+  let placed = 0;
+  for (let i = 0; i < 6000 && placed < 520; i++) {
+    const size = s * (.6 + Math.random() * .75);
+    const text = formulas[i % formulas.length];
+    const x = (Math.random() - .5) * 32 * s;
+    const y = -s * 15 + Math.random() * s * 30;
+    ctx.font = font(size);
+    const hw = ctx.measureText(text).width / 2, hh = size * .55;
+    if ([-hw, -hw/2, 0, hw/2, hw].every(dx => inside(x + dx, y - hh) && inside(x + dx, y + hh))) {
+      add(text, x, y, size, shade(x, y));
+      placed++;
+    }
+  }
+  // мелкие символы по краю, чтобы форма читалась чётко
+  let dist = 0, n = 0;
+  for (let i = 1; i < edge.length; i++) {
+    dist += Math.hypot(edge[i][0] - edge[i-1][0], edge[i][1] - edge[i-1][1]);
+    if (dist >= s * .55) {
+      const x = edge[i][0] * .965, y = (edge[i][1] - s) * .965 + s;
+      add(marks[n++ % marks.length], x, y, s * .8, shade(x, y));
+      dist = 0;
+    }
+  }
+  start = performance.now();
+}
+
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function draw(now) {
+  const time = still ? 10 : (now - start) / 1000;
+  const beat = still ? 1 : 1 + .05 * Math.max(0, Math.sin(time * 5)) ** 6;
+  ctx.clearRect(0, 0, W, H);
+  const r = Math.min(W, H) * .55;
+  const glow = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, r);
+  glow.addColorStop(0, "rgba(255,30,90,.35)");
+  glow.addColorStop(1, "rgba(255,30,90,0)");
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  for (const p of parts) {
+    const a = Math.min(1, Math.max(0, (time - p.delay) / 2));
+    const e = 1 - (1 - a) ** 3;
+    ctx.globalAlpha = .25 + .75 * e;
+    ctx.fillStyle = p.color;
+    ctx.font = font(p.size);
+    ctx.fillText(p.text, W/2 + p.sx + (p.x * beat - p.sx) * e,
+                         H/2 + p.sy + (p.y * beat - p.sy) * e);
+  }
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(draw);
+}
+
+addEventListener("resize", build);
+canvas.addEventListener("click", () => start = performance.now());
+build();
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
