@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Сердце из формул</title>
+<title>Алена</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   html, body { margin:0; height:100%; background:#14081f; overflow:hidden; }
@@ -11,16 +11,12 @@
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="Сердце из математических формул"></canvas>
+<canvas id="c" aria-label="Сердце из имени Алена"></canvas>
 <script>
 const tg = window.Telegram?.WebApp;
 tg?.ready(); tg?.expand();
 
-const formulas = [
-  "x = 16sin³t", "y = 13cos t − 5cos 2t", "(x²+y²−1)³ = x²y³",
-  "r = a(1 − sin φ)", "e^(iπ) + 1 = 0", "∫e^(−x²)dx = √π",
-  "a² + b² = c²", "∑ 1/n² = π²/6", "φ = (1+√5)/2", "i < 3u", "∞"
-];
+const formulas = ["Алена", "Алена", "Алена ♥"];
 const canvas = document.getElementById("c");
 const ctx = canvas.getContext("2d");
 let W, H, parts = [], start;
@@ -62,7 +58,7 @@ function build() {
     return `hsl(344 95% ${light}%)`;
   };
   // подложка сердца
-  const marks = ["π", "∑", "∫", "∞", "φ", "√"];
+  const marks = ["♥"];
   // формулы поверх друг друга, но все углы строго внутри контура
   let placed = 0;
   for (let i = 0; i < 6000 && placed < 520; i++) {
